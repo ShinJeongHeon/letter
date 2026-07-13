@@ -477,7 +477,7 @@ footer .copy { font-size: 12px; color: var(--dawn-ink-dim); font-family: 'DungGe
 
   <div class="hero-art">
     <div class="bottle-float"><canvas class="px" data-sprite="bottle" data-scale="8"></canvas></div>
-    <div class="countdown">다음 열람까지 <b id="ticker">23:59:59</b></div>
+    <div class="countdown"><span id="tickerLabel">다음 열람까지</span> <b id="ticker">23:59:59</b><span id="sunriseAt"></span></div>
   </div>
 
   <div class="scroll-hint">▼ SCROLL ▼</div>
@@ -900,16 +900,53 @@ shoot.className = 'shooting';
 shoot.style.left = '18%'; shoot.style.top = '16%';
 field.appendChild(shoot);
 
-/* ═══════════ 카운트다운 ═══════════ */
-let remain = 23 * 3600 + 59 * 60 + 59;
+/* ═══════════ 카운트다운 — 다음 새벽(일출)까지 ═══════════ */
+/* Open-Meteo 일출 API를 Supabase Edge Function 프록시로 호출 (서울 기준) */
+const SUNRISE_PROXY = 'https://ptrmdfvwiskfgpdhyshk.supabase.co/functions/v1/sunrise';
 const ticker = document.getElementById('ticker');
+const tickerLabel = document.getElementById('tickerLabel');
+const sunriseAt = document.getElementById('sunriseAt');
+
+let sunrises = [];                              // 다가올 일출 시각 (epoch ms)
+let sunriseRetryAt = 0;
+let fallbackRemain = 23 * 3600 + 59 * 60 + 59;  // 프록시 실패 시 기존 24시간 루프로 폴백
+
+function fmtClock(sec) {
+  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const m = String(Math.floor(sec % 3600 / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+async function loadSunrise() {
+  sunriseRetryAt = Date.now() + 60 * 1000;
+  try {
+    const res = await fetch(SUNRISE_PROXY);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const upcoming = (data.sunrise || []).map(t => t * 1000).filter(t => t > Date.now());
+    if (!upcoming.length) throw new Error('no upcoming sunrise');
+    sunrises = upcoming;
+    tickerLabel.textContent = '다음 새벽까지';
+    const d = new Date(upcoming[0]);
+    sunriseAt.textContent = ` · 일출 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  } catch (err) {
+    tickerLabel.textContent = '다음 열람까지';
+    sunriseAt.textContent = '';
+  }
+}
+
 setInterval(() => {
-  remain = remain <= 0 ? 24 * 3600 - 1 : remain - 1;
-  const h = String(Math.floor(remain / 3600)).padStart(2, '0');
-  const m = String(Math.floor(remain % 3600 / 60)).padStart(2, '0');
-  const s = String(remain % 60).padStart(2, '0');
-  ticker.textContent = `${h}:${m}:${s}`;
+  while (sunrises.length && sunrises[0] <= Date.now()) sunrises.shift();
+  if (sunrises.length) {
+    ticker.textContent = fmtClock(Math.round((sunrises[0] - Date.now()) / 1000));
+  } else {
+    if (Date.now() >= sunriseRetryAt) loadSunrise();
+    fallbackRemain = fallbackRemain <= 0 ? 24 * 3600 - 1 : fallbackRemain - 1;
+    ticker.textContent = fmtClock(fallbackRemain);
+  }
 }, 1000);
+loadSunrise();
 
 /* ═══════════ 헤더 스크롤 ═══════════ */
 const header = document.getElementById('header');
