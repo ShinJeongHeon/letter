@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>감정 타임캡슐 — 오늘의 화는, 내일의 나에게</title>
+<meta name="description" content="다툰 순간의 격한 감정을 타임캡슐에 묻어두고, 시간이 지난 뒤 차분하게 다시 마주하는 관계 회복 서비스.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+<style>
+/* ---------- 픽셀 폰트 ---------- */
+@font-face {
+  font-family: 'DungGeunMo';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/DungGeunMo.woff') format('woff');
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Galmuri11';
+  src: url('https://cdn.jsdelivr.net/npm/galmuri@latest/dist/Galmuri11.woff2') format('woff2');
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+
+/* ---------- 기본 ---------- */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --pink: #ff7d9c;
+  --pink-soft: #ffb3c6;
+  --gold: #ffd66b;
+  --mint: #7fe0c3;
+  --lavender: #a99ef0;
+  --ink: #f4f1ff;
+  --ink-dim: #b9b4d8;
+  --night: #0b0d24;
+  --dawn-ink: #4a3050;
+  --dawn-ink-dim: #7a5a76;
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Galmuri11', 'DungGeunMo', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  color: var(--ink);
+  /* 밤 → 새벽으로 흐르는 감정의 여정 */
+  background: linear-gradient(180deg,
+    #090a1f 0%,
+    #0e102c 14%,
+    #171739 28%,
+    #232050 42%,
+    #342a63 55%,
+    #4d3a76 66%,
+    #6d4a85 76%,
+    #97608f 84%,
+    #c47f95 91%,
+    #eba694 96%,
+    #ffc9a3 100%);
+  background-repeat: no-repeat;
+  background-color: #ffc9a3;
+  overflow-x: hidden;
+  line-height: 1.9;
+}
+canvas.px { image-rendering: pixelated; display: block; }
+::selection { background: var(--pink); color: #fff; }
+
+h1, h2, h3, .pixel-type { font-family: 'DungGeunMo', 'Galmuri11', sans-serif; font-weight: normal; }
+
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 2; }
+
+/* ---------- 픽셀 모서리 컴포넌트 ---------- */
+.px-corner {
+  clip-path: polygon(
+    0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+    calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+    8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+  );
+}
+
+.btn {
+  display: inline-block;
+  font-family: 'DungGeunMo', sans-serif;
+  font-size: 17px;
+  padding: 14px 26px 13px;
+  text-decoration: none;
+  cursor: pointer;
+  border: none;
+  transition: transform .08s steps(2), box-shadow .08s steps(2);
+  letter-spacing: 1px;
+}
+.btn-primary {
+  background: var(--pink);
+  color: #fff;
+  box-shadow: 4px 4px 0 rgba(0,0,0,.45);
+}
+.btn-primary:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 rgba(0,0,0,.45); }
+.btn-primary:active { transform: translate(4px, 4px); box-shadow: 0 0 0 rgba(0,0,0,.45); }
+.btn-ghost {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px rgba(244,241,255,.5);
+}
+.btn-ghost:hover { box-shadow: inset 0 0 0 2px var(--pink-soft); color: var(--pink-soft); }
+
+/* ---------- 헤더 ---------- */
+header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  transition: background .3s, box-shadow .3s;
+}
+header.scrolled {
+  background: rgba(9,10,31,.88);
+  box-shadow: 0 2px 0 rgba(255,125,156,.25);
+  backdrop-filter: blur(4px);
+}
+.header-inner {
+  max-width: 980px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.logo span { font-family: 'DungGeunMo', sans-serif; font-size: 18px; letter-spacing: 1px; }
+.header-cta {
+  font-family: 'DungGeunMo', sans-serif; font-size: 14px;
+  color: var(--night); background: var(--gold);
+  padding: 8px 14px 7px; text-decoration: none;
+  box-shadow: 3px 3px 0 rgba(0,0,0,.4);
+  transition: transform .08s steps(2), box-shadow .08s steps(2);
+}
+.header-cta:hover { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+
+/* ---------- 히어로 ---------- */
+#hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; position: relative;
+  padding: 120px 24px 80px;
+}
+#starfield { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.star { position: absolute; background: #fff; animation: twinkle 3s steps(3) infinite; }
+.star.gold { background: var(--gold); }
+.star.pink { background: var(--pink-soft); }
+@keyframes twinkle { 0%,100% { opacity: .15; } 50% { opacity: .95; } }
+
+.shooting {
+  position: absolute; width: 3px; height: 3px; background: #fff;
+  box-shadow: -6px 3px 0 rgba(255,255,255,.6), -12px 6px 0 rgba(255,255,255,.35), -18px 9px 0 rgba(255,255,255,.15);
+  opacity: 0;
+  animation: shoot 9s steps(24) infinite;
+}
+@keyframes shoot {
+  0%, 88% { opacity: 0; transform: translate(0,0); }
+  90% { opacity: 1; }
+  96% { opacity: 1; transform: translate(140px, 70px); }
+  97%, 100% { opacity: 0; transform: translate(160px, 80px); }
+}
+
+.hero-moon { position: absolute; top: 96px; right: 8%; z-index: 1; animation: bob 5s steps(6) infinite; }
+@keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+.hero-badge {
+  font-family: 'DungGeunMo', sans-serif; font-size: 13px; letter-spacing: 3px;
+  color: var(--gold);
+  border: 2px solid rgba(255,214,107,.45);
+  padding: 7px 16px 5px; margin-bottom: 30px;
+  position: relative; z-index: 2;
+}
+#hero h1 {
+  font-size: clamp(30px, 5.4vw, 52px);
+  line-height: 1.5;
+  position: relative; z-index: 2;
+  text-shadow: 4px 4px 0 rgba(0,0,0,.35);
+}
+#hero h1 em { font-style: normal; color: var(--pink-soft); }
+.hero-sub {
+  margin: 26px auto 0; max-width: 560px;
+  color: var(--ink-dim); font-size: 17px;
+  position: relative; z-index: 2;
+}
+.hero-btns { margin-top: 40px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 2; }
+
+.hero-art { margin-top: 64px; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+.bottle-float { animation: floatY 4s steps(8) infinite; filter: drop-shadow(0 0 18px rgba(255,125,156,.35)); }
+@keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+.countdown {
+  margin-top: 22px; font-family: 'DungGeunMo', sans-serif;
+  font-size: 15px; color: var(--ink-dim); letter-spacing: 2px;
+}
+.countdown b { color: var(--gold); font-weight: normal; font-size: 20px; }
+
+/* 떠다니는 감정 조각 */
+.chip {
+  position: absolute; z-index: 1;
+  font-family: 'DungGeunMo', sans-serif; font-size: 13px;
+  color: rgba(244,241,255,.4);
+  border: 1px solid rgba(244,241,255,.18);
+  padding: 5px 10px 3px;
+  animation: drift 7s steps(10) infinite;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@keyframes drift {
+  0%,100% { transform: translateY(0); opacity: .5; }
+  50% { transform: translateY(-16px); opacity: .9; }
+}
+
+.scroll-hint {
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+  font-family: 'DungGeunMo', sans-serif; font-size: 12px; letter-spacing: 3px;
+  color: rgba(244,241,255,.45);
+  animation: bob 2.4s steps(4) infinite;
+  z-index: 2;
+}
+
+/* ---------- 공통 섹션 ---------- */
+section { padding: 110px 0; position: relative; }
+.eyebrow {
+  font-family: 'DungGeunMo', sans-serif; font-size: 13px; letter-spacing: 4px;
+  color: var(--gold); margin-bottom: 16px;
+}
+section h2 {
+  font-size: clamp(24px, 3.6vw, 36px);
+  line-height: 1.6;
+  margin-bottom: 18px;
+  text-shadow: 3px 3px 0 rgba(0,0,0,.25);
+}
+.lead { color: var(--ink-dim); max-width: 620px; font-size: 16.5px; }
+.center { text-align: center; }
+.center .lead { margin: 0 auto; }
+
+.px-divider { display: flex; justify-content: center; gap: 10px; padding: 6px 0; }
+.px-divider i { width: 6px; height: 6px; background: rgba(244,241,255,.35); }
+.px-divider i:nth-child(2) { background: var(--pink); }
+
+/* 스크롤 등장 */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .55s steps(6), transform .55s steps(6); }
+.reveal.on { opacity: 1; transform: none; }
+
+/* ---------- 문제 공감 ---------- */
+.persona-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 52px; }
+.persona {
+  background: rgba(9,10,31,.5);
+  padding: 34px 30px;
+  box-shadow: inset 0 0 0 2px rgba(244,241,255,.14);
+  position: relative;
+}
+.persona .face { margin-bottom: 18px; }
+.persona h3 { font-size: 19px; margin-bottom: 6px; letter-spacing: 1px; }
+.persona .tag { font-size: 13px; color: var(--ink-dim); margin-bottom: 18px; font-family: 'DungGeunMo', sans-serif; letter-spacing: 1px; }
+.bubble {
+  background: rgba(244,241,255,.08);
+  padding: 16px 18px;
+  font-size: 15.5px;
+  position: relative;
+  box-shadow: inset 0 0 0 2px rgba(244,241,255,.1);
+  margin-bottom: 14px;
+}
+.bubble::after {
+  content: ""; position: absolute; left: 24px; bottom: -10px;
+  border: 5px solid transparent; border-top-color: rgba(244,241,255,.12);
+}
+.persona p.desc { font-size: 14.5px; color: var(--ink-dim); }
+.persona.cool { box-shadow: inset 0 0 0 2px rgba(127,224,195,.35); }
+.persona.warm { box-shadow: inset 0 0 0 2px rgba(255,125,156,.4); }
+.persona-close { margin-top: 44px; text-align: center; font-size: 17px; max-width: 640px; margin-left: auto; margin-right: auto; }
+.persona-close b { color: var(--pink-soft); font-weight: normal; }
+
+/* ---------- 사용법 ---------- */
+.steps { margin-top: 60px; display: flex; flex-direction: column; gap: 0; position: relative; }
+.step {
+  display: grid; grid-template-columns: 72px 96px 1fr; gap: 26px; align-items: start;
+  padding: 34px 0; position: relative;
+}
+.step + .step { border-top: 2px dashed rgba(244,241,255,.14); }
+.step-num {
+  font-family: 'DungGeunMo', sans-serif; font-size: 26px;
+  color: var(--night); background: var(--gold);
+  width: 58px; height: 58px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 4px 4px 0 rgba(0,0,0,.35);
+}
+.step:nth-child(2) .step-num { background: var(--mint); }
+.step:nth-child(3) .step-num { background: var(--pink-soft); }
+.step:nth-child(4) .step-num { background: var(--lavender); }
+.step-icon { display: flex; justify-content: center; padding-top: 4px; }
+.step h3 { font-size: 20px; margin-bottom: 8px; letter-spacing: 1px; }
+.step h3 small { font-size: 14px; color: var(--gold); margin-left: 10px; letter-spacing: 0; }
+.step p { color: var(--ink-dim); font-size: 15.5px; max-width: 560px; }
+.step p b { color: var(--ink); font-weight: normal; }
+
+/* ---------- 감정 델타 (게임 상태창) ---------- */
+.delta-window {
+  margin: 56px auto 0; max-width: 720px;
+  background: rgba(9,10,31,.72);
+  box-shadow: inset 0 0 0 2px rgba(255,214,107,.5), 8px 8px 0 rgba(0,0,0,.3);
+}
+.delta-titlebar {
+  font-family: 'DungGeunMo', sans-serif; font-size: 13px; letter-spacing: 2px;
+  background: rgba(255,214,107,.16); color: var(--gold);
+  padding: 10px 16px 8px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.delta-titlebar i { display: inline-flex; gap: 6px; }
+.delta-titlebar i b { width: 8px; height: 8px; background: var(--gold); opacity: .5; }
+.delta-body { padding: 38px 34px 42px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; align-items: center; }
+.delta-side { text-align: center; }
+.delta-side .face { display: flex; justify-content: center; margin-bottom: 14px; }
+.delta-label { font-family: 'DungGeunMo', sans-serif; font-size: 14px; letter-spacing: 1px; color: var(--ink-dim); margin-bottom: 10px; }
+.delta-score { font-family: 'DungGeunMo', sans-serif; font-size: 34px; margin-bottom: 12px; }
+.delta-score.then { color: #ff8a65; }
+.delta-score.now { color: var(--mint); }
+.gauge { display: flex; gap: 4px; justify-content: center; }
+.gauge i { width: 16px; height: 22px; background: rgba(244,241,255,.1); box-shadow: inset 0 0 0 1px rgba(244,241,255,.14); }
+.gauge i.fill-then { background: #ff8a65; box-shadow: inset -2px -3px 0 rgba(0,0,0,.25); }
+.gauge i.fill-now { background: var(--mint); box-shadow: inset -2px -3px 0 rgba(0,0,0,.25); }
+.delta-arrow { text-align: center; font-family: 'DungGeunMo', sans-serif; color: var(--gold); font-size: 14px; line-height: 1.6; }
+.delta-arrow .hourglass { font-size: 26px; display: block; animation: bob 2.6s steps(4) infinite; }
+.delta-caption { text-align: center; padding: 0 34px 36px; color: var(--ink-dim); font-size: 15px; max-width: 520px; margin: 0 auto; }
+.delta-caption b { color: var(--ink); font-weight: normal; }
+
+/* ---------- 파트너 ---------- */
+.partner-grid { display: grid; grid-template-columns: 340px 1fr; gap: 56px; margin-top: 56px; align-items: center; }
+.phone {
+  background: rgba(9,10,31,.8);
+  box-shadow: inset 0 0 0 3px rgba(169,158,240,.55), 10px 10px 0 rgba(0,0,0,.3);
+  padding: 26px 20px 30px;
+}
+.phone-top { display: flex; justify-content: center; margin-bottom: 20px; }
+.phone-top i { width: 40px; height: 6px; background: rgba(244,241,255,.2); }
+.notif {
+  background: rgba(244,241,255,.09);
+  box-shadow: inset 0 0 0 2px rgba(255,179,198,.4);
+  padding: 16px 16px 14px;
+  margin-bottom: 12px;
+}
+.notif-app { font-family: 'DungGeunMo', sans-serif; font-size: 11px; letter-spacing: 2px; color: var(--pink-soft); margin-bottom: 8px; }
+.notif p { font-size: 14px; line-height: 1.7; }
+.notif small { display: block; margin-top: 8px; color: var(--ink-dim); font-size: 12px; }
+.ping-row { display: flex; gap: 10px; margin-top: 18px; }
+.ping {
+  flex: 1; text-align: center;
+  font-family: 'DungGeunMo', sans-serif; font-size: 13px;
+  padding: 12px 6px 10px;
+  background: rgba(255,125,156,.16);
+  box-shadow: inset 0 0 0 2px rgba(255,125,156,.5);
+  cursor: pointer; color: var(--ink);
+  transition: background .15s steps(2);
+  user-select: none;
+}
+.ping:hover { background: rgba(255,125,156,.34); }
+.ping.sent { background: var(--pink); color: #fff; }
+.phone-caption { text-align: center; margin-top: 16px; font-size: 12px; color: var(--ink-dim); font-family: 'DungGeunMo', sans-serif; letter-spacing: 1px; }
+
+.partner-list { display: flex; flex-direction: column; gap: 26px; }
+.partner-item { display: flex; gap: 18px; align-items: flex-start; }
+.partner-item .dot { width: 14px; height: 14px; margin-top: 8px; background: var(--pink); flex-shrink: 0; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+.partner-item:nth-child(2) .dot { background: var(--mint); }
+.partner-item:nth-child(3) .dot { background: var(--gold); }
+.partner-item h3 { font-size: 18px; margin-bottom: 6px; letter-spacing: 1px; }
+.partner-item p { color: var(--ink-dim); font-size: 15px; }
+.partner-item p b { color: var(--ink); font-weight: normal; }
+
+/* ---------- 프라이버시 ---------- */
+.privacy-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 56px; }
+.privacy-card {
+  background: rgba(9,10,31,.45);
+  box-shadow: inset 0 0 0 2px rgba(244,241,255,.16);
+  padding: 32px 26px;
+  text-align: center;
+}
+.privacy-card .icon { display: flex; justify-content: center; margin-bottom: 20px; min-height: 72px; align-items: center; }
+.privacy-card h3 { font-size: 17px; margin-bottom: 10px; letter-spacing: 1px; }
+.privacy-card p { font-size: 14px; color: var(--ink-dim); }
+
+/* ---------- 만들지 않는 것 ---------- */
+.wont { margin-top: 70px; }
+.wont-title { text-align: center; font-family: 'DungGeunMo', sans-serif; font-size: 15px; letter-spacing: 2px; color: var(--ink-dim); margin-bottom: 24px; }
+.wont-row { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.wont-item {
+  font-family: 'DungGeunMo', sans-serif; font-size: 14px;
+  color: var(--ink-dim);
+  padding: 10px 18px 8px;
+  box-shadow: inset 0 0 0 2px rgba(244,241,255,.14);
+  text-decoration: line-through;
+  text-decoration-color: var(--pink);
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- 파이널 CTA (새벽) ---------- */
+#cta { color: var(--dawn-ink); padding-bottom: 60px; }
+#cta .eyebrow { color: #a8503f; }
+#cta h2 { text-shadow: none; }
+#cta .lead { color: var(--dawn-ink-dim); }
+.cta-art { display: flex; justify-content: center; margin-bottom: 30px; }
+.signup { margin: 44px auto 0; max-width: 480px; display: flex; gap: 12px; }
+.signup input {
+  flex: 1;
+  font-family: 'Galmuri11', sans-serif; font-size: 15px;
+  padding: 14px 16px;
+  border: none;
+  background: rgba(255,255,255,.75);
+  box-shadow: inset 0 0 0 2px var(--dawn-ink);
+  color: var(--dawn-ink);
+  outline: none;
+}
+.signup input::placeholder { color: #a08598; }
+.signup .btn-primary { background: var(--dawn-ink); box-shadow: 4px 4px 0 rgba(74,48,80,.35); white-space: nowrap; }
+.signup-done {
+  margin: 30px auto 0; max-width: 480px;
+  background: rgba(255,255,255,.65);
+  box-shadow: inset 0 0 0 2px var(--dawn-ink);
+  padding: 20px;
+  font-size: 15px;
+  display: none;
+}
+.cta-small { margin-top: 18px; font-size: 13px; color: var(--dawn-ink-dim); }
+
+/* ---------- 푸터 ---------- */
+footer {
+  padding: 40px 24px 48px;
+  text-align: center;
+  color: var(--dawn-ink);
+}
+footer .brand { font-family: 'DungGeunMo', sans-serif; font-size: 15px; letter-spacing: 1px; margin-bottom: 12px; }
+footer .safety {
+  max-width: 560px; margin: 0 auto 16px;
+  font-size: 13px; color: var(--dawn-ink-dim);
+  padding: 14px 18px;
+  box-shadow: inset 0 0 0 2px rgba(74,48,80,.25);
+}
+footer .copy { font-size: 12px; color: var(--dawn-ink-dim); font-family: 'DungGeunMo', sans-serif; letter-spacing: 1px; }
+
+/* ---------- 반응형 ---------- */
+@media (max-width: 760px) {
+  section { padding: 80px 0; }
+  .persona-grid { grid-template-columns: 1fr; }
+  .step { grid-template-columns: 52px 1fr; }
+  .step-num { width: 44px; height: 44px; font-size: 20px; }
+  .step-icon { display: none; }
+  .delta-body { grid-template-columns: 1fr; gap: 30px; }
+  .delta-arrow .hourglass { display: inline; margin-right: 8px; }
+  .partner-grid { grid-template-columns: 1fr; }
+  .phone { max-width: 340px; margin: 0 auto; }
+  .privacy-cards { grid-template-columns: 1fr; }
+  .signup { flex-direction: column; }
+  .hero-moon { right: 4%; top: 84px; transform: scale(.8); }
+  .chip { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header id="header">
+  <div class="header-inner">
+    <a class="logo" href="#hero">
+      <canvas class="px" data-sprite="heart" data-scale="3"></canvas>
+      <span>감정 타임캡슐</span>
+    </a>
+    <a class="header-cta" href="#cta">사전 등록</a>
+  </div>
+</header>
+
+<!-- ═══════════ HERO : 깊은 밤 ═══════════ -->
+<section id="hero">
+  <div id="starfield"></div>
+  <div class="hero-moon"><canvas class="px" data-sprite="moon" data-scale="6"></canvas></div>
+
+  <div class="chip" style="top:24%; left:10%; animation-delay:0s;">분노 · 9</div>
+  <div class="chip" style="top:38%; left:6%; animation-delay:1.4s;">서운함 · 7</div>
+  <div class="chip" style="top:30%; right:9%; animation-delay:.7s;">불안 · 6</div>
+  <div class="chip" style="top:52%; right:6%; animation-delay:2.1s;">슬픔 · 5</div>
+
+  <div class="hero-badge">EMOTION TIME CAPSULE</div>
+  <h1>오늘의 화는,<br><em>내일의 나</em>에게 맡겨두세요</h1>
+  <p class="hero-sub">
+    다툰 직후의 격한 마음, 지금 바로 쏟아내는 대신 캡슐에 묻어두세요.<br>
+    시간이 지나 다시 열어보면 — 후회 대신,<br>
+    조금 더 차분해진 내가 기다리고 있어요.
+  </p>
+  <div class="hero-btns">
+    <a class="btn btn-primary px-corner" href="#cta">💌 베타 사전 등록</a>
+    <a class="btn btn-ghost px-corner" href="#how">어떻게 작동하나요?</a>
+  </div>
+
+  <div class="hero-art">
+    <div class="bottle-float"><canvas class="px" data-sprite="bottle" data-scale="8"></canvas></div>
+    <div class="countdown">다음 열람까지 <b id="ticker">23:59:59</b></div>
+  </div>
+
+  <div class="scroll-hint">▼ SCROLL ▼</div>
+</section>
+
+<!-- ═══════════ 문제 공감 : 늦은 밤 ═══════════ -->
+<section id="why">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">WHY — 우리는 왜 자꾸 다툴까</div>
+      <h2>싸움을 키우는 건 내용이 아니라,<br>그 순간의 <span style="color:var(--pink-soft)">말</span>이었어요</h2>
+      <p class="lead">화가 난 상태의 말은 진짜 마음보다 늘 세게 나가요.<br>그리고 갈등을 푸는 속도는, 사람마다 달라요.</p>
+    </div>
+
+    <div class="persona-grid">
+      <div class="persona cool reveal">
+        <div class="face"><canvas class="px" data-sprite="calm" data-scale="6"></canvas></div>
+        <h3>혼자 정리가 필요한 사람</h3>
+        <div class="tag">거리두기형</div>
+        <div class="bubble">"지금은… 혼자 생각할 시간이 필요해."</div>
+        <p class="desc">마음을 가라앉힐 시간이 필요할 뿐인데, 침묵이 <b style="color:var(--ink)">'회피'로 오해받아</b> 속상해요.</p>
+      </div>
+      <div class="persona warm reveal">
+        <div class="face"><canvas class="px" data-sprite="angry" data-scale="6"></canvas></div>
+        <h3>바로 풀어야 하는 사람</h3>
+        <div class="tag">즉시해결형</div>
+        <div class="bubble">"말 좀 해줘. 기다리는 게 제일 힘들어."</div>
+        <p class="desc">언제 대화할 수 있을지 알 수 없는 기다림이 <b style="color:var(--ink)">'방치'처럼 느껴져</b> 불안해요.</p>
+      </div>
+    </div>
+
+    <p class="persona-close reveal">
+      속도가 다를 뿐, <b>관계를 지키고 싶은 마음은 같아요.</b><br>
+      감정 타임캡슐은 그 '시간의 간격'을 — 묻는 사람과 기다리는 사람,<br>
+      두 사람 모두를 위해 설계했어요.
+    </p>
+  </div>
+</section>
+
+<div class="px-divider"><i></i><i></i><i></i></div>
+
+<!-- ═══════════ 사용법 : 자정 넘어 ═══════════ -->
+<section id="how">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">HOW IT WORKS</div>
+      <h2>묻고, 기다리고, 열어보고,<br>그리고 이야기해요</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-num">01</div>
+        <div class="step-icon"><canvas class="px" data-sprite="bottle" data-scale="5"></canvas></div>
+        <div>
+          <h3>캡슐 묻기 <small>30초면 충분해요</small></h3>
+          <p>감정을 고르고, 강도를 정하고, 글이든 음성이든 그대로 쏟아내세요. <b>맞춤법도, 완성된 문장도 필요 없어요.</b> 쏟아내는 것이 목적이니까요.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">02</div>
+        <div class="step-icon"><canvas class="px" data-sprite="moon" data-scale="5"></canvas></div>
+        <div>
+          <h3>쿨다운 <small>캡슐이 잠든 동안</small></h3>
+          <p>호흡 가이드와 산책 미션, 그리고 질문 하나가 함께해요. <b>"상대는 그때 어떤 마음이었을까?"</b> — 기다림이 그냥 흘러가는 시간이 되지 않도록.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">03</div>
+        <div class="step-icon"><canvas class="px" data-sprite="envelope" data-scale="5"></canvas></div>
+        <div>
+          <h3>열어보기 <small>준비된 만큼만</small></h3>
+          <p>기본은 24시간 뒤, 원하면 3시간 후부터 열 수 있어요. 처음엔 <b>감정 숫자만</b>, 다음은 한 줄 요약 — <b>원문은 읽지 않아도 괜찮아요.</b> 이미 화해했다면 그대로 봉인해도 좋아요.</p>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-num">04</div>
+        <div class="step-icon"><canvas class="px" data-sprite="heart" data-scale="6"></canvas></div>
+        <div>
+          <h3>대화하기 <small>정리된 마음으로</small></h3>
+          <p>공유는 언제나 나의 선택이고, <b>공유 전엔 반드시 다듬을 기회</b>가 있어요. 비폭력대화 템플릿이 어려운 첫 문장을 도와드려요.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 감정 델타 : 새벽으로 ═══════════ -->
+<section id="delta">
+  <div class="wrap center">
+    <div class="reveal">
+      <div class="eyebrow">A-HA MOMENT</div>
+      <h2>그때 9점이던 화가,<br>지금은 3점</h2>
+    </div>
+
+    <div class="delta-window px-corner reveal" id="deltaWindow">
+      <div class="delta-titlebar">
+        <span>감정 상태창 — EMOTION DELTA</span>
+        <i><b></b><b></b><b></b></i>
+      </div>
+      <div class="delta-body">
+        <div class="delta-side">
+          <div class="face"><canvas class="px" data-sprite="angry" data-scale="7"></canvas></div>
+          <div class="delta-label">그때의 나 · 분노</div>
+          <div class="delta-score then"><span id="scoreThen">0</span><small style="font-size:16px;color:var(--ink-dim)"> /10</small></div>
+          <div class="gauge" id="gaugeThen"></div>
+        </div>
+        <div class="delta-arrow">
+          <span class="hourglass">⏳</span>
+          24시간 뒤
+        </div>
+        <div class="delta-side">
+          <div class="face"><canvas class="px" data-sprite="calm" data-scale="7"></canvas></div>
+          <div class="delta-label">지금의 나</div>
+          <div class="delta-score now"><span id="scoreNow">0</span><small style="font-size:16px;color:var(--ink-dim)"> /10</small></div>
+          <div class="gauge" id="gaugeNow"></div>
+        </div>
+      </div>
+      <p class="delta-caption">시간이 감정을 가라앉힌다는 걸 머리로는 알아도,<br><b>숫자로 직접 확인하는 건 완전히 다른 경험</b>이에요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 파트너 : 동트기 전 ═══════════ -->
+<section id="partner">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">FOR THE ONE WHO WAITS</div>
+      <h2>기다리는 사람도,<br>혼자 두지 않아요</h2>
+      <p class="lead">타임캡슐은 묻는 사람만의 도구가 아니에요.<br>그 시간을 기다려야 하는 상대의 마음까지 함께 설계했어요.</p>
+    </div>
+
+    <div class="partner-grid">
+      <div class="phone px-corner reveal">
+        <div class="phone-top"><i></i></div>
+        <div class="notif">
+          <div class="notif-app">💌 감정 타임캡슐</div>
+          <p>지민님이 감정을 정리하는<br>시간을 가지려 해요.</p>
+          <small>회피가 아니라, 노력 중이라는 신호예요.</small>
+        </div>
+        <div class="ping-row">
+          <div class="ping px-corner" data-done="전해졌어요 💗">🫶 기다릴게</div>
+          <div class="ping px-corner" data-done="전해졌어요 💗">🌙 천천히 해도 돼</div>
+        </div>
+        <div class="phone-caption">— 원터치 안심 핑 —</div>
+      </div>
+
+      <div class="partner-list">
+        <div class="partner-item reveal">
+          <div class="dot"></div>
+          <div>
+            <h3>묻음 시그널</h3>
+            <p>캡슐을 묻는 순간, 상대에게 알림이 가요. 침묵이 오해가 되지 않도록. <b>내용은 절대 보이지 않아요.</b></p>
+          </div>
+        </div>
+        <div class="partner-item reveal">
+          <div class="dot"></div>
+          <div>
+            <h3>안심 핑</h3>
+            <p>자유 채팅 대신 원터치로 마음을 전해요. <b>기다리는 동안의 설전을 구조적으로 막기 위한</b> 의도된 절제예요.</p>
+          </div>
+        </div>
+        <div class="partner-item reveal">
+          <div class="dot"></div>
+          <div>
+            <h3>재촉하지 않는 대기 화면</h3>
+            <p>초 단위 카운트다운을 들이밀지 않아요. 남은 시간은 <b>원할 때만 펼쳐보는</b> 조용한 화면 — 불안을 키우지 않도록 설계했어요.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ 프라이버시 : 여명 ═══════════ -->
+<section id="privacy">
+  <div class="wrap center">
+    <div class="reveal">
+      <div class="eyebrow">PRIVACY FIRST</div>
+      <h2>당신의 캡슐,<br>우리도 열 수 없어요</h2>
+      <p class="lead">가장 사적인 감정을 맡기는 곳이니까 — 신뢰가 기능보다 먼저예요.</p>
+    </div>
+
+    <div class="privacy-cards">
+      <div class="privacy-card px-corner reveal">
+        <div class="icon"><canvas class="px" data-sprite="lock" data-scale="5"></canvas></div>
+        <h3>종단간 암호화</h3>
+        <p>캡슐은 잠긴 채로 저장돼요.<br>회사도, 서버도<br>내용을 볼 수 없어요.</p>
+      </div>
+      <div class="privacy-card px-corner reveal">
+        <div class="icon"><canvas class="px" data-sprite="phoneicon" data-scale="5"></canvas></div>
+        <h3>100% 온디바이스 위기 감지</h3>
+        <p>위기 신호 감지는 기기 안에서만 이뤄지고, 그 결과조차 서버로 보내지 않아요.</p>
+      </div>
+      <div class="privacy-card px-corner reveal">
+        <div class="icon"><canvas class="px" data-sprite="envelope" data-scale="5"></canvas></div>
+        <h3>공유는 언제나 사후 선택</h3>
+        <p>기본은 비공개. 공유하기로 했다면, 다듬을 기회를 절대 생략하지 않아요.</p>
+      </div>
+    </div>
+
+    <div class="wont reveal">
+      <div class="wont-title">— 의도적으로 만들지 않는 것 —</div>
+      <div class="wont-row">
+        <div class="wont-item">캡슐 자동 공유</div>
+        <div class="wont-item">대기 중 자유 채팅</div>
+        <div class="wont-item">동의 없는 AI 분석</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CTA : 새벽, 해가 뜬다 ═══════════ -->
+<section id="cta">
+  <div class="wrap center">
+    <div class="cta-art reveal"><canvas class="px" data-sprite="sprout" data-scale="7"></canvas></div>
+    <div class="reveal">
+      <div class="eyebrow">COMING SOON</div>
+      <h2>다음 다툼이 오기 전에,<br>캡슐 하나 심어두세요</h2>
+      <p class="lead">감정 타임캡슐은 지금 베타를 준비하고 있어요.<br>가장 먼저 열어볼 수 있도록 알려드릴게요.</p>
+    </div>
+
+    <form class="signup reveal" id="signupForm">
+      <input type="email" placeholder="이메일 주소" required aria-label="이메일 주소">
+      <button class="btn btn-primary px-corner" type="submit">사전 등록하기</button>
+    </form>
+    <div class="signup-done px-corner" id="signupDone">
+      💌 등록됐어요! 캡슐이 열리는 날처럼,<br>준비되면 가장 먼저 알려드릴게요.
+    </div>
+    <p class="cta-small">스팸은 보내지 않아요. 출시 소식 한 통이면 충분하니까요.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="brand">💌 감정 타임캡슐</div>
+  <div class="safety">
+    이 서비스는 심리 상담·치료를 대체하지 않아요.<br>
+    폭력이나 위기 상황에서는 '시간'이 아니라 '도움'이 필요해요 — 반드시 전문기관과 상담해 주세요.
+  </div>
+  <div class="copy">EMOTION TIME CAPSULE © 2026 — 갈등의 순간을, 회복의 계기로</div>
+</footer>
+
+<script>
+/* ═══════════ 픽셀 스프라이트 ═══════════ */
+const SPRITES = {
+  bottle: {
+    palette: { C:'#c98d5e', G:'#bfe9f5', h:'#ff6b8a', H:'#ffa2b5', s:'#ffffff' },
+    rows: [
+      ".....CCCC.....",
+      ".....CCCC.....",
+      "..GGGGGGGGGG..",
+      "..G........G..",
+      "..G.hh..hh.G..",
+      "..GhhhhhhhhG..",
+      "..GHhhhhhhhG..",
+      "..G.hhhhhh.G..",
+      "..G..hhhh..G..",
+      "..G...hh...G..",
+      "..G........G..",
+      "..Gs.......G..",
+      "..G........G..",
+      "...GGGGGGGG...",
+    ]
+  },
+  moon: {
+    palette: { M:'#ffe9a8' },
+    rows: [
+      "...MMMM....",
+      "..MMMMMM...",
+      ".MMMMM.....",
+      ".MMMM......",
+      "MMMM.......",
+      "MMMM.......",
+      "MMMM.......",
+      ".MMMM......",
+      ".MMMMM.....",
+      "..MMMMMM...",
+      "...MMMM....",
+    ]
+  },
+  angry: {
+    palette: { F:'#ff8a65', D:'#5c2e2e' },
+    rows: [
+      "..FFFFFF..",
+      ".FFFFFFFF.",
+      "FFFFFFFFFF",
+      "FFDFFFFDFF",
+      "FFFDFFDFFF",
+      "FFFDFFDFFF",
+      "FFFFFFFFFF",
+      "FFDDDDDDFF",
+      ".FFFFFFFF.",
+      "..FFFFFF..",
+    ]
+  },
+  calm: {
+    palette: { F:'#8ecae6', D:'#22456b', B:'#f2a0b0' },
+    rows: [
+      "..FFFFFF..",
+      ".FFFFFFFF.",
+      "FFFFFFFFFF",
+      "FFFFFFFFFF",
+      "FFDDFFDDFF",
+      "FFFFFFFFFF",
+      "FBFDFFDFBF",
+      "FFFFDDFFFF",
+      ".FFFFFFFF.",
+      "..FFFFFF..",
+    ]
+  },
+  lock: {
+    palette: { S:'#cfd8dc', Y:'#ffd166', D:'#4a3b52' },
+    rows: [
+      "...SSSSSS...",
+      "..SS....SS..",
+      "..SS....SS..",
+      "..SS....SS..",
+      "YYYYYYYYYYYY",
+      "YYYYYYYYYYYY",
+      "YYYYYDDYYYYY",
+      "YYYYYDDYYYYY",
+      "YYYYYDDYYYYY",
+      "YYYYYYYYYYYY",
+      "YYYYYYYYYYYY",
+      "YYYYYYYYYYYY",
+    ]
+  },
+  envelope: {
+    palette: { E:'#d9a066', W:'#fff6ea', R:'#ff6b8a' },
+    rows: [
+      "EEEEEEEEEEEEEE",
+      "EWWWWWWWWWWWWE",
+      "EEWWWWWWWWWWEE",
+      "EWEWWWWWWWWEWE",
+      "EWWEWWWWWWEWWE",
+      "EWWWEWWWWEWWWE",
+      "EWWWWERREWWWWE",
+      "EWWWWWRRWWWWWE",
+      "EWWWWWWWWWWWWE",
+      "EEEEEEEEEEEEEE",
+    ]
+  },
+  sprout: {
+    palette: { L:'#7ac74f', D:'#6b4f3a', R:'#ff6b8a' },
+    rows: [
+      "....LL....LL....",
+      "...LLLL..LLLL...",
+      "....LLL..LLL....",
+      "......L..L......",
+      ".......LL.......",
+      ".......LL.......",
+      "......DDDD......",
+      "....DDDDDDDD....",
+      "..DDDDDDDDDDDD..",
+      ".DDDDDDRRDDDDDD.",
+      "DDDDDDDRRDDDDDDD",
+      "DDDDDDDDDDDDDDDD",
+    ]
+  },
+  phoneicon: {
+    palette: { P:'#a99ef0', W:'#0b0d24', G:'#7fe0c3' },
+    rows: [
+      ".PPPPPPPP.",
+      "PWWWWWWWWP",
+      "PWWWWWWWWP",
+      "PWWGGGGWWP",
+      "PWWGGGGWWP",
+      "PWWWWWWWWP",
+      "PWWWWWWWWP",
+      "PWWWWWWWWP",
+      "PWWWPPWWWP",
+      ".PPPPPPPP.",
+    ]
+  },
+  heart: {
+    palette: { h:'#ff6b8a' },
+    rows: [
+      ".hh.hh.",
+      "hhhhhhh",
+      "hhhhhhh",
+      ".hhhhh.",
+      "..hhh..",
+      "...h...",
+    ]
+  },
+};
+
+document.querySelectorAll('canvas.px').forEach(cv => {
+  const def = SPRITES[cv.dataset.sprite];
+  if (!def) return;
+  const scale = parseInt(cv.dataset.scale || '6', 10);
+  const h = def.rows.length, w = def.rows[0].length;
+  cv.width = w; cv.height = h;
+  cv.style.width = (w * scale) + 'px';
+  cv.style.height = (h * scale) + 'px';
+  const ctx = cv.getContext('2d');
+  def.rows.forEach((row, y) => {
+    [...row].forEach((ch, x) => {
+      const c = def.palette[ch];
+      if (c) { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); }
+    });
+  });
+});
+
+/* ═══════════ 별밭 ═══════════ */
+const field = document.getElementById('starfield');
+for (let i = 0; i < 80; i++) {
+  const s = document.createElement('div');
+  s.className = 'star' + (Math.random() < .12 ? ' gold' : Math.random() < .1 ? ' pink' : '');
+  const size = Math.random() < .75 ? 2 : (Math.random() < .5 ? 3 : 4);
+  s.style.width = s.style.height = size + 'px';
+  s.style.left = (Math.random() * 100) + '%';
+  s.style.top = (Math.random() * 92) + '%';
+  s.style.animationDelay = (Math.random() * 3).toFixed(2) + 's';
+  s.style.animationDuration = (2 + Math.random() * 3).toFixed(2) + 's';
+  field.appendChild(s);
+}
+const shoot = document.createElement('div');
+shoot.className = 'shooting';
+shoot.style.left = '18%'; shoot.style.top = '16%';
+field.appendChild(shoot);
+
+/* ═══════════ 카운트다운 ═══════════ */
+let remain = 23 * 3600 + 59 * 60 + 59;
+const ticker = document.getElementById('ticker');
+setInterval(() => {
+  remain = remain <= 0 ? 24 * 3600 - 1 : remain - 1;
+  const h = String(Math.floor(remain / 3600)).padStart(2, '0');
+  const m = String(Math.floor(remain % 3600 / 60)).padStart(2, '0');
+  const s = String(remain % 60).padStart(2, '0');
+  ticker.textContent = `${h}:${m}:${s}`;
+}, 1000);
+
+/* ═══════════ 헤더 스크롤 ═══════════ */
+const header = document.getElementById('header');
+addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', scrollY > 40);
+}, { passive: true });
+
+/* ═══════════ 스크롤 등장 ═══════════ */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); }
+  });
+}, { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+/* ═══════════ 감정 델타 게이지 ═══════════ */
+const gaugeThen = document.getElementById('gaugeThen');
+const gaugeNow = document.getElementById('gaugeNow');
+for (let i = 0; i < 10; i++) {
+  gaugeThen.appendChild(document.createElement('i'));
+  gaugeNow.appendChild(document.createElement('i'));
+}
+function fillGauge(gauge, scoreEl, target, cls, done) {
+  let n = 0;
+  const cells = gauge.children;
+  const t = setInterval(() => {
+    if (n >= target) { clearInterval(t); done && done(); return; }
+    cells[n].classList.add(cls);
+    n++;
+    scoreEl.textContent = n;
+  }, 130);
+}
+const deltaIO = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    deltaIO.unobserve(e.target);
+    setTimeout(() => {
+      fillGauge(gaugeThen, document.getElementById('scoreThen'), 9, 'fill-then', () => {
+        setTimeout(() => fillGauge(gaugeNow, document.getElementById('scoreNow'), 3, 'fill-now'), 500);
+      });
+    }, 400);
+  });
+}, { threshold: .4 });
+deltaIO.observe(document.getElementById('deltaWindow'));
+
+/* ═══════════ 안심 핑 ═══════════ */
+document.querySelectorAll('.ping').forEach(p => {
+  p.addEventListener('click', () => {
+    if (p.classList.contains('sent')) return;
+    p.classList.add('sent');
+    p.textContent = p.dataset.done;
+  });
+});
+
+/* ═══════════ 사전 등록 (데모) ═══════════ */
+document.getElementById('signupForm').addEventListener('submit', e => {
+  e.preventDefault();
+  e.currentTarget.style.display = 'none';
+  document.getElementById('signupDone').style.display = 'block';
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# 환경변수 — 절대 커밋 금지
+.env
+.env.local
+.env.*.local
+
+# Claude Code 로컬 설정 (개인 권한 설정)
+.claude/settings.local.json
+
+# 의존성 / 빌드 산출물
+node_modules/
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 로그
+*.log
